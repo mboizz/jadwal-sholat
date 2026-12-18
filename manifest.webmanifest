@@ -1,0 +1,15 @@
+{
+  "name": "Jadwal Sholat",
+  "short_name": "Jadwal Sholat",
+  "description": "Jadwal sholat, imsakiyah Ramadan, dan kompas kiblat metode Kemenag.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EDE2C8",
+  "theme_color": "#18412D",
+  "lang": "id",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

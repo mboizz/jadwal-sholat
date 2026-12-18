@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jadwal Sholat</title>
+<meta name="claude:search" content="Jadwal sholat harian dengan busur langit beranimasi, hitung mundur ke waktu sholat berikutnya, tab hari ini, 30 hari dan imsakiyah Ramadan yang bisa disimpan sebagai gambar. Mode Ramadan menghitung mundur ke imsak dan berbuka, dengan catatan puasa, tarawih dan tilawah, niat puasa, doa berbuka, dan hitung mundur Idulfitri. Kompas kiblat beranimasi, lokasi dari GPS dengan nama daerah, metode Kemenag, warna krem dan hijau tua.">
+<meta name="theme-color" content="#18412D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#EDE2C8,#0F1F18);--panel:light-dark(#F6EFDD,#162B21);--line:light-dark(#D8CBAA,#2A4538);--ink:light-dark(#18412D,#F3EAD3);--muted:light-dark(#5B6B5F,#A9B6A8);--main:light-dark(#18412D,#5FB587);--on:light-dark(#EDE2C8,#0F1F18);--hl:light-dark(#E2D3AE,#21392D);--acc:light-dark(#EE4129,#FF6B4F);--gold:#D9B15B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.rise{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.btn{min-height:44px;padding:0 16px;border:1.5px solid var(--main);border-radius:12px;background:none;color:var(--main);font-weight:600;cursor:pointer;transition:transform .15s,background .2s}
+.btn:active{transform:scale(.96)}.btn:hover{background:var(--hl)}
+.btn.fill{background:var(--main);color:var(--on)}
+.card{margin-top:24px;padding:20px 18px;border-radius:22px;background:var(--panel);border:1px solid var(--line)}
+.card h2{margin:0 0 4px;font-size:22px;line-height:1.2}
+.mut{color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header h1{font-size:clamp(28px,7vw,36px);line-height:1.05;margin:0 0 8px;font-weight:700}
+.loc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.loc select{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:16px;max-width:100%;flex:1 1 220px}
+.date{color:var(--muted);margin-top:8px}
+.gmsg{font-size:14px;color:var(--muted);margin-top:6px}.gmsg:empty{display:none}
+#inst{display:none}
+</style>
+<header class="rise">
+  <h1>Jadwal Sholat</h1>
+  <div class="loc">
+    <label for="city" style="position:absolute;left:-9999px">Lokasi</label>
+    <select id="city"></select>
+    <button type="button" id="gps" class="btn">Pakai GPS</button>
+    <button type="button" id="inst" class="btn fill">Pasang aplikasi</button>
+  </div>
+  <div class="gmsg" id="gmsg" role="status"></div>
+  <div class="date" id="date"></div>
+</header>
+
+<style>
+.hero{position:relative;margin:18px 0 8px;border-radius:22px;overflow:hidden;color:#F3EAD3;background:#18412D;isolation:isolate;animation-delay:.08s}
+.sky{position:absolute;inset:0;z-index:-1;transition:background 1.2s}
+.stars{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity 1.2s}
+.stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
+@keyframes tw{50%{opacity:.2}}
+.hero svg{display:block;width:100%;height:auto}
+.hin{padding:4px 20px 20px}
+.rl{display:none;margin-bottom:6px;padding:4px 10px;border-radius:99px;background:rgba(217,177,91,.2);color:#F3D98F;font-size:14px;font-weight:600;width:fit-content}
+.ram .rl{display:block}
+.hin small{display:block;opacity:.9;font-size:15px}
+.big{display:flex;align-items:baseline;gap:2px;font-size:clamp(58px,18vw,86px);line-height:1;margin:6px 0 10px;font-weight:600;letter-spacing:-.02em}
+.cd{display:flex;align-items:center;gap:10px;font-family:"IBM Plex Mono",monospace;font-size:17px}
+.cd b{display:inline-block;min-width:1.2ch;text-align:center}
+.cd b.tick{animation:tk .35s ease-out}
+@keyframes tk{from{transform:translateY(-40%);opacity:0}}
+.bar{height:6px;border-radius:3px;background:rgba(243,234,211,.2);margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:3px;background:var(--gold);transition:width 1s linear}
+.bl{display:flex;justify-content:space-between;gap:8px;font-size:13px;opacity:.8;margin-top:6px}
+#orb{transition:transform 1s linear}
+.glow{animation:gl 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes gl{50%{opacity:.55;transform:scale(1.15)}}
+.pop{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.85);opacity:.4}}
+</style>
+<section class="hero rise" id="hero" aria-live="polite">
+  <div class="sky" id="sky"></div>
+  <div class="stars" id="stars"></div>
+  <svg viewBox="0 0 360 164" aria-hidden="true">
+    <path id="arc" d="M44 138 Q180 -30 316 138" fill="none" stroke="rgba(243,234,211,.35)" stroke-width="2" stroke-dasharray="4 6"/>
+    <line x1="0" y1="138" x2="360" y2="138" stroke="rgba(243,234,211,.25)"/>
+    <g id="orb">
+      <circle class="glow" r="22" fill="#F7D77A" opacity=".35"/>
+      <circle r="11" fill="#F7D77A" id="orbc"/>
+      <circle r="9" cx="5" cy="-3" fill="#18412D" id="bite" opacity="0"/>
+    </g>
+    <g font-size="11" fill="rgba(243,234,211,.75)" font-family="IBM Plex Sans,sans-serif">
+      <text x="20" y="157" id="aL"></text><text x="340" y="157" text-anchor="end" id="aR"></text>
+    </g>
+  </svg>
+  <div class="hin">
+    <div class="rl" id="ramLine"></div>
+    <small id="nextName"></small>
+    <div class="big num" id="nextTime"></div>
+    <div class="cd"><span id="cdl">Dimulai dalam</span><span id="count"></span></div>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="bl"><span id="pFrom"></span><span id="pTo"></span></div>
+  </div>
+</section>
+
+<style>
+.qib{text-align:center}
+.qdeg{font-size:40px;font-weight:700;line-height:1.1}
+.cw{position:relative;width:min(280px,78vw);margin:14px auto 6px}
+.cw svg{display:block;width:100%;height:auto;overflow:visible}
+#dial,#needle,#ring{transform-box:view-box;transform-origin:150px 150px}
+#needle{transition:transform 1.6s cubic-bezier(.34,1.56,.64,1)}
+#ring{transition:stroke .4s,opacity .4s;opacity:0}
+.ok #ring{opacity:1;stroke:var(--main);animation:ringp 1.4s ease-out infinite}
+@keyframes ringp{0%{stroke-width:3}50%{stroke-width:9}100%{stroke-width:3}}
+.kab{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.qtxt{margin:6px auto 0;max-width:34ch;color:var(--muted);font-size:15px;min-height:3em}
+.ok .qtxt{color:var(--main);font-weight:600}
+</style>
+<section class="card qib rise" id="qib">
+  <h2>Arah kiblat</h2>
+  <div class="qdeg num" id="qdeg"></div>
+  <div class="cw">
+    <svg viewBox="0 0 300 300" role="img" aria-label="Kompas arah kiblat">
+      <defs>
+        <radialGradient id="face" cx="50%" cy="45%"><stop offset="0" stop-color="var(--panel)"/><stop offset="1" stop-color="var(--hl)"/></radialGradient>
+        <linearGradient id="nd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--acc)"/><stop offset="1" stop-color="var(--gold)"/></linearGradient>
+      </defs>
+      <circle id="ring" cx="150" cy="150" r="146" fill="none" stroke-width="3"/>
+      <g id="dial">
+        <circle cx="150" cy="150" r="138" fill="url(#face)" stroke="var(--line)" stroke-width="2"/>
+        <g id="ticks"></g>
+        <g id="needle">
+          <path d="M150 150 L143 70 L150 46 L157 70 Z" fill="url(#nd)"/>
+          <path d="M150 150 L145 200 L150 210 L155 200 Z" fill="var(--muted)" opacity=".5"/>
+          <g class="kab"><rect x="139" y="22" width="22" height="20" rx="2" fill="#1A1A1A"/><rect x="139" y="27" width="22" height="3.5" fill="var(--gold)"/></g>
+        </g>
+      </g>
+      <circle cx="150" cy="150" r="10" fill="var(--main)"/><circle cx="150" cy="150" r="4" fill="var(--on)"/>
+      <path d="M150 -2 l-9 13 h18z" fill="var(--ink)" id="tip"/>
+    </svg>
+  </div>
+  <p class="qtxt" id="qtxt"></p>
+  <button type="button" id="cmp" class="btn" style="margin-top:10px">Aktifkan kompas</button>
+</section>
+
+<style>
+.rc{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--panel),var(--hl))}
+.rc h2,.rc .rbig{padding-right:72px}
+.rc .moon{position:absolute;right:-4px;top:-6px;width:96px;height:96px;opacity:.9;pointer-events:none}
+.moon .cr{animation:sway 6s ease-in-out infinite;transform-origin:60px 10px}
+@keyframes sway{50%{transform:rotate(6deg)}}
+.moon .st{animation:tw 2.6s ease-in-out infinite}
+.rbig{font-size:clamp(38px,11vw,52px);font-weight:700;line-height:1.05;margin:8px 0 2px}
+.rbar{height:8px;border-radius:4px;background:var(--line);margin:12px 0 4px;overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--gold);border-radius:4px;transition:width 1s}
+.seg{display:inline-flex;border:1.5px solid var(--main);border-radius:12px;overflow:hidden;margin-top:6px}
+.seg button{min-height:44px;padding:0 14px;border:0;background:none;color:var(--main);font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--main);color:var(--on)}
+.opt{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:14px}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-size:15px}
+.sw input{appearance:none;width:46px;height:26px;border-radius:13px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;flex:none;margin:0}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.sw input:checked{background:var(--main)}.sw input:checked::after{transform:translateX(20px)}
+</style>
+<section class="card rc rise" id="ramCard">
+  <svg class="moon" viewBox="0 0 120 120" aria-hidden="true">
+    <g class="cr"><line x1="60" y1="0" x2="60" y2="22" stroke="var(--gold)" stroke-width="1.5"/>
+      <path d="M78 58a26 26 0 1 1-22-36 21 21 0 1 0 22 36z" fill="var(--gold)" transform="translate(-4 4)"/></g>
+    <path class="st" d="M96 30l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="var(--acc)"/>
+    <path class="st" style="animation-delay:1.2s" d="M24 74l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z" fill="var(--gold)"/>
+  </svg>
+  <h2 id="rTitle">Ramadan</h2>
+  <div class="rbig num" id="rBig"></div>
+  <div class="mut" id="rSub"></div>
+  <div class="rbar"><i id="rProg"></i></div>
+  <div class="mut" id="rEid"></div>
+  <div style="margin-top:14px;font-weight:600;font-size:15px">Awal puasa</div>
+  <div class="seg" role="group" aria-label="Koreksi awal puasa">
+    <button type="button" data-o="-1">−1 hari</button><button type="button" data-o="0">Hisab</button><button type="button" data-o="1">+1 hari</button>
+  </div>
+  <div class="mut" style="margin-top:6px">Pakai koreksi ini kalau hasil sidang isbat Kemenag berbeda dari perkiraan hisab.</div>
+  <div class="opt">
+    <label class="sw"><input type="checkbox" id="prev"> Coba mode Ramadan sekarang</label>
+    <label class="sw"><input type="checkbox" id="snd"> Bunyi pengingat</label>
+  </div>
+  <div class="mut" id="sndNote">Saat halaman terbuka, ponsel berbunyi dan bergetar pada waktu imsak, berbuka, dan setiap waktu sholat.</div>
+</section>
+
+<style>
+.tabs{position:relative;display:flex;border-bottom:1px solid var(--line);margin-top:22px}
+.tabs button{flex:1;min-height:48px;background:none;border:0;font-weight:600;letter-spacing:.02em;color:var(--muted);cursor:pointer;transition:color .25s;font-size:14px}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.ind{position:absolute;bottom:-1px;left:0;width:33.333%;height:3px;border-radius:3px;background:var(--main);transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+.pane{animation:rise .4s ease both}
+.list{margin:0;padding:0;list-style:none}
+.list li{position:relative;display:flex;justify-content:space-between;align-items:center;padding:14px 12px;border-bottom:1px solid var(--line);font-size:19px;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.list li.past{color:var(--muted)}
+.list li.imsak{font-size:16px;color:var(--muted);padding-block:10px}
+.list li.now{background:var(--hl);border-radius:12px;border-color:transparent;font-weight:600;color:var(--ink)}
+.list li.now::before{content:"";position:absolute;left:-6px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--acc);animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.list em{font-style:normal;font-size:13px;color:var(--acc);margin-left:8px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--muted);font-weight:500;font-size:13px}
+tbody tr{animation:rise .4s ease both}
+tr.today td{background:var(--hl);font-weight:600}
+td.k{color:var(--acc);font-weight:600}td.b{color:var(--main);font-weight:700}
+.scroll{overflow-x:auto}
+.ibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:14px 0 8px}
+</style>
+<div class="tabs" role="tablist">
+  <button role="tab" id="t1" aria-selected="true" aria-controls="p1">HARI INI</button>
+  <button role="tab" id="t2" aria-selected="false" aria-controls="p2">30 HARI</button>
+  <button role="tab" id="t3" aria-selected="false" aria-controls="p3">IMSAKIYAH</button>
+  <span class="ind" id="ind"></span>
+</div>
+<div id="p1" role="tabpanel" class="pane"><ul class="list" id="today"></ul></div>
+<div id="p2" role="tabpanel" class="pane" hidden><div class="scroll"><table class="num"><thead><tr><th>Tanggal</th><th></th><th>Subuh</th><th>Terbit</th><th>Zuhur</th><th>Asar</th><th>Magrib</th><th>Isya</th></tr></thead><tbody id="month"></tbody></table></div></div>
+<div id="p3" role="tabpanel" class="pane" hidden>
+  <div class="ibar"><div><b id="iTitle">Imsakiyah</b><div class="mut" id="iLoc"></div></div><button type="button" class="btn fill" id="saveImg">Simpan gambar</button></div>
+  <div class="mut" id="iMsg" role="status"></div>
+  <div class="scroll"><table class="num"><thead><tr><th>Hari</th><th>Tanggal</th><th>Imsak</th><th>Subuh</th><th>Zuhur</th><th>Asar</th><th>Magrib</th><th>Isya</th></tr></thead><tbody id="imsak"></tbody></table></div>
+</div>
+<p class="mut" style="margin:14px 0 0">Metode Kemenag RI: Subuh 20°, Isya 18°, Asar mazhab Syafi'i, Imsak 10 menit sebelum Subuh. Dibulatkan ke menit terdekat, bisa selisih 1–2 menit dari jadwal resmi. Zona <span id="tzl"></span>.</p>
+
+<style>
+.days{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.days button{position:relative;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-weight:600;padding:4px 0 10px;transition:transform .2s,background .2s}
+.days button:disabled{opacity:.35;cursor:default}
+.days button[aria-current=true]{outline:2px solid var(--main);outline-offset:1px}
+.days button.sel{background:var(--main);color:var(--on)}
+.days .dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+.days .dots i{width:5px;height:5px;border-radius:50%;background:var(--line)}
+.days .dots i.on{background:var(--gold)}.days .dots i.on:first-child{background:var(--acc)}
+.days button.done{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:none;font-weight:600;cursor:pointer;transition:all .25s}
+.chips button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#18412D}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;text-align:center}
+.stat div{padding:10px 4px;border-radius:12px;background:var(--bg)}
+.stat b{display:block;font-size:24px;line-height:1.1}
+</style>
+<section class="card rise">
+  <h2>Catatan ibadah Ramadan</h2>
+  <div class="mut">Ketuk tanggal, lalu tandai puasa, tarawih, dan tilawah. Tersimpan di ponsel ini saja.</div>
+  <div class="days" id="days"></div>
+  <div style="margin-top:12px;font-weight:600" id="selDay"></div>
+  <div class="chips" id="chips">
+    <button type="button" data-k="0" aria-pressed="false">Puasa</button>
+    <button type="button" data-k="1" aria-pressed="false">Tarawih</button>
+    <button type="button" data-k="2" aria-pressed="false">Tilawah</button>
+  </div>
+  <div class="stat num" id="stat"></div>
+</section>
+
+<style>
+.doa{margin-top:14px;padding:16px;border-radius:16px;background:var(--bg)}
+.doa h3{margin:0 0 8px;font-size:17px}
+.ar{font-family:Amiri,"Traditional Arabic",serif;font-size:26px;line-height:1.9;direction:rtl;text-align:right;margin:0}
+.lt{font-style:italic;margin:8px 0 4px}
+.doa .src{font-size:13px;color:var(--muted);margin-top:6px}
+.cp{min-height:36px;padding:0 12px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:none;cursor:pointer;font-size:14px}
+</style>
+<section class="card rise">
+  <h2>Niat dan doa</h2>
+  <div id="doas"></div>
+</section>
+
+
+<style>
+details{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.custom{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.custom label{font-size:13px;color:var(--muted)}
+.custom input,.custom select{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:16px}
+.custom button{grid-column:1/-1;min-height:44px;border:0;border-radius:10px;background:var(--main);color:var(--on);font-weight:600;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);max-width:min(92vw,420px);padding:14px 18px;border-radius:16px;background:var(--main);color:var(--on);font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .45s cubic-bezier(.3,1.4,.5,1);z-index:9}
+.toast{visibility:hidden}.toast.show{transform:translate(-50%,0);visibility:visible}
+</style>
+<details>
+  <summary>Pakai koordinat sendiri</summary>
+  <form class="custom" id="cf">
+    <div><label for="lat">Lintang</label><input id="lat" inputmode="decimal" value="-8.0495"></div>
+    <div><label for="lng">Bujur</label><input id="lng" inputmode="decimal" value="112.6075"></div>
+    <div><label for="tz">Zona</label><select id="tz"><option value="7">WIB</option><option value="8">WITA</option><option value="9">WIT</option></select></div>
+    <button type="submit">Hitung jadwal</button>
+  </form>
+</details>
+<div class="toast" id="toast" role="alert"></div>
+
+</div>
+
+<script>
+{
+const CITIES=[
+ ["Genengan, Pakisaji, Kab. Malang",-8.0495,112.6075,7],["Lowokwaru, Kota Malang",-7.9425,112.6157,7],["Klojen, Kota Malang",-7.9797,112.6304,7],["Kota Batu",-7.8714,112.5265,7],["Kepanjen, Kab. Malang",-8.1306,112.5722,7],
+ ["Surabaya",-7.2575,112.7521,7],["Jakarta Pusat",-6.1865,106.8341,7],["Tarakan",3.3000,117.6333,8],["Mataram",-8.5833,116.1167,8],["Denpasar",-8.6705,115.2126,8],["Jayapura",-2.5337,140.7181,9]];
+const NAMES=["Subuh","Terbit","Zuhur","Asar","Magrib","Isya"];
+const R=Math.PI/180,$=i=>document.getElementById(i);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let loc;
+
+// ---------- astronomi ----------
+function sun(jd){const d=jd-2451545,g=(357.529+.98560028*d)%360,q=(280.459+.98564736*d)%360,L=(q+1.915*Math.sin(g*R)+.02*Math.sin(2*g*R))%360,e=23.439-3.6e-7*d;
+ let ra=Math.atan2(Math.cos(e*R)*Math.sin(L*R),Math.cos(L*R))/R/15;ra=(ra%24+24)%24;let eq=q/15-ra;eq=((eq+12)%24+24)%24-12;
+ return{dec:Math.asin(Math.sin(e*R)*Math.sin(L*R))/R,eq}}
+function jdn(y,m,d){if(m<=2){y--;m+=12}const A=Math.floor(y/100),B=2-A+Math.floor(A/4);return Math.floor(365.25*(y+4716))+Math.floor(30.6001*(m+1))+d+B-1524.5}
+function calc(dt,[,lat,lng,tz]){
+ const jd=jdn(dt.getFullYear(),dt.getMonth()+1,dt.getDate())-lng/360;
+ const mid=t=>12-sun(jd+t).eq;
+ const ang=(a,t,am)=>{const s=sun(jd+t),T=Math.acos((-Math.sin(a*R)-Math.sin(s.dec*R)*Math.sin(lat*R))/(Math.cos(s.dec*R)*Math.cos(lat*R)))/R/15;return mid(t)+(am?-T:T)};
+ const asr=t=>{const s=sun(jd+t);return ang(-Math.atan(1/(1+Math.tan(Math.abs(lat-s.dec)*R)))/R,t)};
+ let t=[5,6,12,13,18,18];
+ for(let i=0;i<2;i++){const p=t.map(x=>x/24);t=[ang(20,p[0],1),ang(.833,p[1],1),mid(p[2]),asr(p[3]),ang(.833,p[4]),ang(18,p[5])]}
+ return t.map(h=>Math.round((h+tz-lng/15)*60));
+}
+const fmt=m=>{m=((Math.round(m)%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+'.'+String(m%60).padStart(2,'0')};
+const tzName=tz=>({7:"WIB",8:"WITA",9:"WIT"})[tz]||("UTC+"+tz);
+const zoneNow=tz=>new Date(Date.now()+(tz*60+new Date().getTimezoneOffset())*60000);
+const noon=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const diffD=(a,b)=>Math.round((noon(b)-noon(a))/864e5);
+const fD=(d,o)=>d.toLocaleDateString('id-ID',o);
+function qibla([,lat,lng]){const f1=lat*R,f2=21.4225*R,dl=(39.8262-lng)*R;
+ return(Math.atan2(Math.sin(dl),Math.cos(f1)*Math.tan(f2)-Math.sin(f1)*Math.cos(dl))/R+360)%360}
+
+// ---------- kalender Hijriah & Ramadan ----------
+let HF=null;try{HF=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric',year:'numeric'})}catch(e){}
+function hij(d){if(!HF)return null;const o={};for(const p of HF.formatToParts(d))o[p.type]=p.value;return{d:+o.day,m:+o.month,y:parseInt(o.year)}}
+let off=ls.get('js-off',0),preview=ls.get('js-prev',false);
+function ramadan(today){
+ // cari Ramadan yang sedang berjalan atau berikutnya (hisab Umm al-Qura), lalu geser sesuai koreksi
+ let s=null,e=null,y=1448;
+ if(HF){for(let i=-40;i<400&&!e;i++){const d=addD(today,i),h=hij(d);
+   if(!s&&h.m===9&&h.d===1){s=d;y=h.y}
+   else if(s&&h.m===10&&h.d===1){if(diffD(today,addD(d,off))>0)e=d;else s=null}}}
+ if(!s||!e){s=new Date(2027,1,8,12);e=new Date(2027,2,9,12)}
+ s=addD(s,off);e=addD(e,off);
+ const len=diffD(s,e),day=diffD(s,today)+1;
+ return{s,e,len,day,y,inside:day>=1&&day<=len};
+}
+
+// ---------- latar ----------
+$('stars').innerHTML=Array.from({length:28},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*70}%;animation-delay:${(Math.random()*3).toFixed(2)}s"></i>`).join('');
+{let h='';for(let a=0;a<360;a+=5){const big=a%30===0,r1=134,r2=big?118:a%10===0?124:128,x=Math.sin(a*R),y=-Math.cos(a*R);
+ h+=`<line x1="${150+r1*x}" y1="${150+r1*y}" x2="${150+r2*x}" y2="${150+r2*y}" stroke="${a===0?'var(--acc)':'currentColor'}" stroke-opacity="${big?.8:.35}" stroke-width="${big?2.5:1.2}"/>`;
+ if(big){const L={0:'U',90:'T',180:'S',270:'B'}[a],t=L||a,px=150+104*x,py=150+104*y;h+=`<text x="${px}" y="${py+5}" text-anchor="middle" font-size="${L?17:11}" font-weight="${L?700:500}" fill="${a===0?'var(--acc)':'currentColor'}" opacity="${L?.9:.55}" transform="rotate(${a} ${px} ${py})">${t}</text>`}}
+ $('ticks').innerHTML=h}
+
+// ---------- niat & doa ----------
+const DOA=[
+ ["Niat puasa Ramadan (malam hari)","نَوَيْتُ صَوْمَ غَدٍ عَنْ أَدَاءِ فَرْضِ شَهْرِ رَمَضَانَ هٰذِهِ السَّنَةِ لِلّٰهِ تَعَالَى","Nawaitu shauma ghadin 'an adā'i fardhi syahri Ramadhāna hādzihis sanati lillāhi ta'ālā.","Aku berniat berpuasa esok hari untuk menunaikan kewajiban bulan Ramadan tahun ini karena Allah Ta'ala.","Lafaz yang lazim diajarkan di Indonesia (mazhab Syafi'i). Niat cukup di dalam hati pada malam hari."],
+ ["Doa berbuka puasa","ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللّٰهُ","Dzahabazh zhama'u wabtallatil 'urūqu wa tsabatal ajru in syā Allāh.","Telah hilang dahaga, telah basah urat-urat, dan telah tetap pahala, insya Allah.","HR Abu Dawud no. 2357, dinilai hasan."],
+ ["Doa berbuka (riwayat lain)","اَللّٰهُمَّ لَكَ صُمْتُ وَعَلَى رِزْقِكَ أَفْطَرْتُ","Allāhumma laka shumtu wa 'alā rizqika afthartu.","Ya Allah, untuk-Mu aku berpuasa dan dengan rezeki-Mu aku berbuka.","HR Abu Dawud no. 2358 (mursal)."]];
+$('doas').innerHTML=DOA.map((d,i)=>`<div class="doa"><h3>${d[0]}</h3><p class="ar" lang="ar">${d[1]}</p><p class="lt">${d[2]}</p><div>"${d[3]}"</div><div class="src">${d[4]}</div><button type="button" class="cp" data-i="${i}">Salin</button></div>`).join('');
+$('doas').addEventListener('click',async e=>{const b=e.target.closest('.cp');if(!b)return;const d=DOA[+b.dataset.i];
+ try{await navigator.clipboard.writeText(`${d[0]}\n${d[1]}\n${d[2]}\nArtinya: ${d[3]}`);b.textContent='Tersalin'}catch(x){b.textContent='Gagal menyalin'}setTimeout(()=>b.textContent='Salin',1800)});
+
+// ---------- render ----------
+let todayKey="",tt=[],lastS='',ram,rd=0,lastCur=-2,lastM=null;
+function ramDay(){return ram.inside?ram.day:preview?1:0}
+function render(){
+ const now=zoneNow(loc[3]),today=noon(now);
+ tt=calc(now,loc);todayKey=now.toDateString();ram=ramadan(today);rd=ramDay();
+ $('date').textContent=fD(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+now.toLocaleDateString('id-ID-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'});
+ $('tzl').textContent=tzName(loc[3]);
+ // 30 hari
+ let rows='';for(let i=0;i<30;i++){const d=addD(now,i),t=calc(d,loc);rows+=`<tr class="${i?'':'today'}" style="animation-delay:${i*25}ms"><td>${fD(d,{day:'numeric',month:'short'})}</td><td>${fD(d,{weekday:'short'})}</td>${t.map(m=>`<td>${fmt(m)}</td>`).join('')}</tr>`}
+ $('month').innerHTML=rows;
+ // imsakiyah
+ $('iTitle').textContent=`Imsakiyah Ramadan ${ram.y} H`;$('iLoc').textContent=`${loc[0]} · ${tzName(loc[3])}`;
+ let ir='';for(let i=0;i<ram.len;i++){const d=addD(ram.s,i),t=calc(d,loc);
+  ir+=`<tr class="${ram.inside&&i+1===ram.day?'today':''}" style="animation-delay:${i*20}ms"><td>${i+1}</td><td>${fD(d,{weekday:'short',day:'numeric',month:'short'})}</td><td class="k">${fmt(t[0]-10)}</td><td>${fmt(t[0])}</td><td>${fmt(t[2])}</td><td>${fmt(t[3])}</td><td class="b">${fmt(t[4])}</td><td>${fmt(t[5])}</td></tr>`}
+ $('imsak').innerHTML=ir;
+ renderRam(today);renderDays();
+ // kiblat
+ const q=qibla(loc);$('qdeg').textContent=q.toFixed(1).replace('.',',')+'°';
+ $('needle').style.transform='rotate(0deg)';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>$('needle').style.transform=`rotate(${q}deg)`));
+ if(!live)$('qtxt').textContent='Sudut dari utara sejati, searah jarum jam. Tekan "Aktifkan kompas" lalu putar badan sampai segitiga atas tepat di Ka\'bah.';
+ lastCur=-2;lastM=null;tick();
+}
+function renderRam(today){
+ const eidD=diffD(today,ram.e),sD=diffD(today,ram.s);
+ document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.o===off));
+ $('prev').checked=preview;$('prev').closest('label').style.display=ram.inside?'none':'';
+ if(ram.inside){
+  $('rTitle').textContent=`Ramadan ${ram.y} H`;$('rBig').textContent=`Hari ke-${ram.day}`;
+  $('rSub').textContent=`${ram.len-ram.day} hari lagi menuju akhir Ramadan`;
+  $('rProg').style.width=(ram.day/ram.len*100)+'%';
+ }else if(sD>0){
+  $('rTitle').textContent=`Menuju Ramadan ${ram.y} H`;$('rBig').textContent=`${sD} hari lagi`;
+  $('rSub').textContent=`1 Ramadan: ${fD(ram.s,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${off?` (koreksi ${off>0?'+':''}${off} hari)`:' (perkiraan hisab)'}. Puasa pertama dimulai pagi itu; tarawih pertama malam sebelumnya.`;
+  $('rProg').style.width=Math.max(0,Math.min(100,(1-sD/60)*100))+'%';
+ }
+ $('rEid').textContent=`Idulfitri 1 Syawal: ${fD(ram.e,{weekday:'long',day:'numeric',month:'long',year:'numeric'})} · ${eidD} hari lagi. Tanggal resmi menunggu sidang isbat.`;
+}
+function tick(){
+ const now=zoneNow(loc[3]);
+ if(now.toDateString()!==todayKey)return render();
+ const m=now.getHours()*60+now.getMinutes()+now.getSeconds()/60,imsak=tt[0]-10;
+ let cur=-1;tt.forEach((t,i)=>{if(m>=t)cur=i});
+ if(cur!==lastCur){
+  const items=tt.map((t,i)=>`<li class="${i===cur?'now':i<cur?'past':''}" style="animation-delay:${(i+1)*70}ms"><span>${NAMES[i]}${i===cur&&i!==1?'<em>berlangsung</em>':''}</span><span class="num">${fmt(t)}</span></li>`);
+  if(rd)items.unshift(`<li class="imsak" style="animation-delay:0ms"><span>Imsak</span><span class="num">${fmt(imsak)}</span></li>`);
+  $('today').innerHTML=items.join('');lastCur=cur;
+ }
+ let name,nt,pName,pt;
+ const tm=addD(now,1),tmT=()=>calc(tm,loc);
+ const ramTomorrow=ram.inside?ram.day<ram.len:preview;
+ if(rd&&m<imsak){name='Imsak · akhir sahur';nt=imsak;pName='Berbuka';pt=calc(addD(now,-1),loc)[4]-1440}
+ else if(rd&&m<tt[4]){name='Berbuka puasa · Magrib';nt=tt[4];pName='Imsak';pt=imsak}
+ else if(rd&&ramTomorrow&&m>=tt[5]){name='Imsak besok · akhir sahur';nt=tmT()[0]-10+1440;pName='Isya';pt=tt[5]}
+ else{
+  let ni=tt.findIndex((t,i)=>i!==1&&t>m);
+  if(ni<0){ni=0;nt=tmT()[0]+1440}else nt=tt[ni];
+  name='Sholat berikutnya · '+NAMES[ni];
+  let pi=-1;for(let i=5;i>=0;i--)if(i!==1&&tt[i]<=m){pi=i;break}
+  pt=pi<0?calc(addD(now,-1),loc)[5]-1440:tt[pi];pName=NAMES[pi<0?5:pi];
+ }
+ $('hero').classList.toggle('ram',!!rd);
+ $('ramLine').textContent=rd?(ram.inside?`Puasa hari ke-${rd} · Ramadan ${ram.y} H`:'Pratinjau mode Ramadan'):'';
+ $('cdl').textContent=rd&&nt===tt[4]?'Berbuka dalam':'Dimulai dalam';
+ if($('nextName').textContent!==name){$('nextName').textContent=name;const b=$('nextTime');b.textContent=fmt(nt);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
+ else $('nextTime').textContent=fmt(nt);
+ $('pFrom').textContent=pName+' '+fmt(pt);$('pTo').textContent=(rd&&nt===tt[4]?`Puasa berjalan ${Math.round(Math.min(1,(m-pt)/(nt-pt))*100)}% · `:'')+fmt(nt);
+ $('prog').style.width=(Math.min(1,Math.max(0,(m-pt)/(nt-pt)))*100).toFixed(2)+'%';
+ const s=Math.max(0,Math.round((nt-m)*60)),parts=[Math.floor(s/3600),String(Math.floor(s%3600/60)).padStart(2,'0'),String(s%60).padStart(2,'0')].join(':');
+ if(parts!==lastS){$('count').innerHTML=[...parts].map((c,i)=>`<b class="${c!==lastS[i]?'tick':''}">${c}</b>`).join('');lastS=parts}
+ sky(m);
+ // pengingat
+ const mm=Math.floor(m);
+ if(lastM!==null&&mm!==lastM&&sound){
+  const ev=[];tt.forEach((t,i)=>{if(i!==1)ev.push([t,`Waktu ${NAMES[i]} telah tiba`])});
+  if(rd){ev.push([imsak,'Imsak. Waktu sahur telah berakhir']);ev.push([tt[4],'Waktunya berbuka puasa'])}
+  if(rd)ev.push([imsak-30,'30 menit lagi imsak. Segera sahur']);
+  const hit=ev.filter(([t])=>t>lastM&&t<=mm).map(x=>x[1]);
+  if(hit.length)alarm([...new Set(hit)].join(' · '));
+ }
+ lastM=mm;
+}
+const arc=$('arc'),AL=arc.getTotalLength();
+function sky(m){
+ const rise=tt[1],set=tt[4],day=m>=rise&&m<set;
+ let f;if(day)f=(m-rise)/(set-rise);else{const ns=m>=set?m-set:m+1440-set;f=ns/(rise+1440-set)}
+ const p=arc.getPointAtLength(AL*f);
+ $('orb').style.transform=`translate(${p.x}px,${p.y}px)`;
+ $('orbc').setAttribute('fill',day?'#F7D77A':'#F3EAD3');$('bite').setAttribute('opacity',day?0:1);
+ $('aL').textContent=day?'Terbit '+fmt(rise):'Magrib '+fmt(set);$('aR').textContent=day?'Magrib '+fmt(set):'Terbit '+fmt(rise);
+ const dawn=m>=tt[0]-10&&m<rise,dusk=m>=set&&m<tt[5];
+ $('sky').style.background=day?'linear-gradient(180deg,#2E6B4C 0%,#18412D 70%)':dawn?'linear-gradient(180deg,#3A3F5C 0%,#8A5A44 60%,#18412D 100%)':dusk?'linear-gradient(180deg,#2B2A45 0%,#B4513A 55%,#18412D 100%)':'linear-gradient(180deg,#0B1A2A 0%,#0F1F18 80%)';
+ $('stars').style.opacity=day?0:dusk||dawn?.4:1;
+ $('bite').setAttribute('fill',day?'#18412D':dusk?'#5a3a40':'#0E1C22');
+}
+
+// ---------- pengingat (selama halaman terbuka) ----------
+let sound=ls.get('js-snd',false),actx=null;
+function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime;
+ [[660,0],[880,.35],[660,.7],[880,1.05]].forEach(([f,d])=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+d);g.gain.linearRampToValueAtTime(.3,t0+d+.03);g.gain.exponentialRampToValueAtTime(.001,t0+d+.32);o.connect(g).connect(actx.destination);o.start(t0+d);o.stop(t0+d+.34)})}catch(e){}}
+let tT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>el.classList.remove('show'),8000)}
+function alarm(t){toast(t);beep();if(navigator.vibrate)navigator.vibrate([400,200,400,200,400]);
+ try{if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification('Jadwal Sholat',{body:t,icon:'icon-192.png',vibrate:[400,200,400]}))}catch(e){}}
+$('snd').checked=sound;
+$('snd').onchange=e=>{sound=e.target.checked;ls.set('js-snd',sound);
+ if(sound){beep();try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(x){}toast('Pengingat aktif. Biarkan halaman ini terbuka.')}};
+
+// ---------- catatan ibadah ----------
+const trk=()=>ls.get('js-trk-'+ram.y,{});
+let sel=0;
+function renderDays(){
+ const data=trk(),max=ram.inside?ram.day:preview?ram.len:0;
+ if(!sel||sel>Math.max(max,1))sel=Math.max(1,Math.min(max||1,ram.inside?ram.day:1));
+ let h='';for(let d=1;d<=ram.len;d++){const v=data[d]||[0,0,0];
+  h+=`<button type="button" data-d="${d}" class="${d===sel?'sel':''}" ${d>max?'disabled':''} ${ram.inside&&d===ram.day?'aria-current="true"':''} aria-label="Hari ${d}">${d}<span class="dots">${v.map(x=>`<i class="${x?'on':''}"></i>`).join('')}</span></button>`}
+ $('days').innerHTML=h;
+ const v=data[sel]||[0,0,0];
+ $('selDay').textContent=max?`Ramadan hari ke-${sel} · ${fD(addD(ram.s,sel-1),{weekday:'long',day:'numeric',month:'long'})}`:'Catatan bisa diisi mulai 1 Ramadan, atau nyalakan "Coba mode Ramadan sekarang".';
+ document.querySelectorAll('#chips button').forEach(b=>{b.setAttribute('aria-pressed',!!v[+b.dataset.k]);b.disabled=!max});
+ const tot=[0,0,0];Object.values(data).forEach(a=>a.forEach((x,i)=>tot[i]+=x?1:0));
+ $('stat').innerHTML=['Puasa','Tarawih','Tilawah'].map((n,i)=>`<div><b>${tot[i]}</b>${n}</div>`).join('');
+}
+$('days').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sel=+b.dataset.d;renderDays()};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const data=trk(),v=data[sel]||[0,0,0];v[+b.dataset.k]=v[+b.dataset.k]?0:1;data[sel]=v;ls.set('js-trk-'+ram.y,data);renderDays();
+ const c=document.querySelector(`#days button[data-d="${sel}"]`);if(c)c.classList.add('done');if(v.every(Boolean)&&navigator.vibrate)navigator.vibrate(40)};
+
+// ---------- kontrol Ramadan ----------
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{off=+b.dataset.o;ls.set('js-off',off);sel=0;render()});
+$('prev').onchange=e=>{preview=e.target.checked;ls.set('js-prev',preview);sel=0;render();if(preview)scrollTo({top:0,behavior:RM?'auto':'smooth'})};
+
+// ---------- simpan imsakiyah sebagai gambar ----------
+$('saveImg').onclick=async()=>{
+ const msgI=t=>$('iMsg').textContent=t;msgI('Menyiapkan gambar…');
+ try{await document.fonts.ready}catch(e){}
+ const W=1080,rowH=44,top=250,n=ram.len,H=top+rowH*(n+1)+130,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ g.fillStyle='#EDE2C8';g.fillRect(0,0,W,H);g.fillStyle='#18412D';g.fillRect(0,0,W,200);
+ g.fillStyle='#D9B15B';g.beginPath();g.arc(990,92,46,0,7);g.fill();g.fillStyle='#18412D';g.beginPath();g.arc(1010,78,42,0,7);g.fill();
+ g.fillStyle='#EDE2C8';g.font='700 54px "IBM Plex Sans",sans-serif';g.fillText(`Imsakiyah Ramadan ${ram.y} H`,56,96);
+ g.font='400 28px "IBM Plex Sans",sans-serif';g.fillText(`${loc[0]} · ${tzName(loc[3])}`,56,146);
+ g.globalAlpha=.75;g.font='400 22px "IBM Plex Sans",sans-serif';g.fillText('Metode Kemenag RI · Imsak = Subuh − 10 menit',56,182);g.globalAlpha=1;
+ const cols=[['Hari',56,'l'],['Tanggal',140,'l'],['Imsak',440,'r'],['Subuh',550,'r'],['Zuhur',655,'r'],['Asar',760,'r'],['Magrib',880,'r'],['Isya',1020,'r']];
+ g.font='600 24px "IBM Plex Sans",sans-serif';g.fillStyle='#5B6B5F';cols.forEach(([t,x,a])=>{g.textAlign=a==='r'?'right':'left';g.fillText(t,x,top)});
+ for(let i=0;i<n;i++){const y=top+rowH*(i+1),d=addD(ram.s,i),t=calc(d,loc);
+  if(i%2===0){g.fillStyle='#E2D3AE';g.fillRect(40,y-31,W-80,rowH)}
+  const v=[String(i+1),fD(d,{weekday:'short',day:'numeric',month:'short'}),fmt(t[0]-10),fmt(t[0]),fmt(t[2]),fmt(t[3]),fmt(t[4]),fmt(t[5])];
+  cols.forEach(([,x,a],k)=>{g.textAlign=a==='r'?'right':'left';g.fillStyle=k===2?'#C8321E':k===6?'#18412D':'#18412D';g.font=(k===2||k===6?'700 ':'500 ')+'25px "IBM Plex Mono",monospace';if(k===1)g.font='500 24px "IBM Plex Sans",sans-serif';g.fillText(v[k],x,y)})}
+ g.textAlign='left';g.fillStyle='#5B6B5F';g.font='400 21px "IBM Plex Sans",sans-serif';
+ g.fillText('Tanggal mengikuti hisab'+(off?` dengan koreksi ${off>0?'+':''}${off} hari`:'')+'; awal puasa resmi ditetapkan sidang isbat Kemenag.',56,H-70);
+ g.fillText('Waktu dapat berselisih 1–2 menit dari jadwal resmi.',56,H-40);
+ const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=`Imsakiyah Ramadan ${ram.y} H.png`;
+ try{const f=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});msgI('Gambar siap dibagikan.');return}}catch(e){if(e&&e.name==='AbortError'){msgI('');return}}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();msgI('Gambar diunduh ke folder Download.')}
+ catch(e){msgI('Tampilan ini tidak mengizinkan unduhan. Buka halaman di browser ponsel.')}
+};
+
+// ---------- lokasi ----------
+$('city').innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')+'<option value="c">Koordinat sendiri</option>';
+function setLoc(l,save){loc=l;const oc=document.querySelector('#city option[value=c]');if($('city').value==='c'&&oc)oc.textContent=l[0];if(save)ls.set('js-loc2',l);render()}
+$('city').onchange=e=>{if(e.target.value==='c'){document.querySelector('details').open=true;$('lat').focus();return}setLoc(CITIES[+e.target.value],true)};
+$('cf').onsubmit=e=>{e.preventDefault();const la=parseFloat($('lat').value.replace(',','.')),ln=parseFloat($('lng').value.replace(',','.'));
+ if(!(la>=-60&&la<=60&&ln>=-180&&ln<=180)){$('lat').setCustomValidity('Lintang -60 s/d 60, bujur -180 s/d 180');$('lat').reportValidity();return}$('lat').setCustomValidity('');
+ $('city').value='c';setLoc([`Koordinat ${la.toFixed(4)}, ${ln.toFixed(4)}`,la,ln,+$('tz').value],true)};
+
+// ---------- tab ----------
+const tabs=[[$('t1'),$('p1')],[$('t2'),$('p2')],[$('t3'),$('p3')]];
+const showTab=i=>{tabs.forEach(([x,p],j)=>{x.setAttribute('aria-selected',i===j);p.hidden=i!==j});$('ind').style.transform=`translateX(${i*100}%)`};
+tabs.forEach(([b],i)=>b.onclick=()=>showTab(i));
+document.addEventListener('keydown',e=>{if(e.target.role==='tab'&&/Arrow(Left|Right)/.test(e.key)){const i=tabs.findIndex(([b])=>b===e.target),j=(i+(e.key==='ArrowRight'?1:2))%3;showTab(j);tabs[j][0].focus()}});
+
+// ---------- nama daerah ----------
+async function placeName(la,ln){
+ const pick=a=>{const kec=a.city_district||a.municipality||a.subdistrict||'',kota=a.city||a.town||a.county||a.regency||'';
+  const parts=[a.village||a.suburb||a.neighbourhood||a.hamlet||a.quarter,kec&&!/kecamatan/i.test(kec)?'Kec. '+kec:kec,kota,a.state].filter(Boolean);
+  return [...new Set(parts)].join(', ')};
+ try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${ln}&zoom=16&addressdetails=1&accept-language=id`);
+  if(r.ok){const j=await r.json();const n=j.address&&pick(j.address);if(n)return n}}catch(e){}
+ try{const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${la}&longitude=${ln}&localityLanguage=id`);
+  if(r.ok){const j=await r.json();const ad=(j.localityInfo&&j.localityInfo.administrative||[]).filter(x=>x.adminLevel>=4).sort((a,b)=>b.adminLevel-a.adminLevel).map(x=>x.name);
+   const n=[...new Set([j.locality,...ad].filter(Boolean))].slice(0,4).join(', ');if(n)return n}}catch(e){}
+ return '';
+}
+
+// ---------- GPS ----------
+const msg=t=>$('gmsg').textContent=t;
+$('gps').onclick=()=>{
+ if(!navigator.geolocation)return msg('Browser ini tidak mendukung GPS.');
+ msg('Mencari posisi GPS…');
+ navigator.geolocation.getCurrentPosition(p=>{
+  const la=p.coords.latitude,ln=p.coords.longitude,tz=-new Date().getTimezoneOffset()/60;
+  $('city').value='c';$('lat').value=la.toFixed(5);$('lng').value=ln.toFixed(5);
+  const acc=Math.round(p.coords.accuracy),coord=`${la.toFixed(4)}, ${ln.toFixed(4)}`;
+  setLoc([`GPS ${coord}`,la,ln,tz>=7&&tz<=9?tz:7],true);
+  msg(`Mencari nama daerah untuk ${coord}…`);
+  placeName(la,ln).then(n=>{
+   if(loc[1]!==la||loc[2]!==ln)return;
+   if(n){loc[0]=n;setLoc(loc,true);msg(`Posisi Anda: ${n} (${coord}, akurasi ±${acc} m).`)}
+   else msg(`Posisi GPS dipakai (${coord}, akurasi ±${acc} m). Nama daerah tidak bisa dimuat.`);
+  });
+ },e=>msg(e.code===1?'Izin lokasi ditolak atau diblokir tampilan ini. Buka halaman di browser (Chrome) lalu izinkan lokasi.':'Posisi GPS belum didapat, coba lagi di tempat terbuka.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+};
+
+// ---------- kompas ----------
+let live=false,target=0,shown=0,wasOk=false;
+function onOri(e){
+ const h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null);
+ if(h==null)return;
+ target=(h+((screen.orientation&&screen.orientation.angle)||0))%360;
+ if(!live){live=true;loop()}
+}
+function loop(){
+ const d=((target-shown+540)%360)-180;shown+=RM?d:d*.15;
+ $('dial').style.transform=`rotate(${-shown}deg)`;
+ const q=qibla(loc),diff=((q-((shown%360)+360)%360+540)%360)-180,ok=Math.abs(diff)<=3;
+ $('qib').classList.toggle('ok',ok);$('tip').setAttribute('fill',ok?'var(--main)':'var(--acc)');
+ $('qtxt').textContent=ok?'Anda sudah menghadap kiblat.':(diff>0?`Putar ke kanan ${Math.round(diff)}°`:`Putar ke kiri ${Math.round(-diff)}°`);
+ if(ok&&!wasOk&&navigator.vibrate)navigator.vibrate(60);wasOk=ok;
+ requestAnimationFrame(loop);
+}
+$('cmp').onclick=async()=>{
+ try{
+  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}
+  addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
+  $('qtxt').textContent='Membaca sensor… pegang ponsel mendatar.';
+  setTimeout(()=>{if(!live)$('qtxt').textContent='Sensor kompas tidak terbaca di tampilan ini. Buka halaman di browser ponsel.'},3000);
+ }catch(e){$('qtxt').textContent='Izin sensor kompas ditolak.'}
+};
+
+// ---------- aplikasi offline ----------
+let dp=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inst').style.display='inline-block'});
+$('inst').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('inst').style.display='none'};
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+
+// ---------- mulai ----------
+const saved=ls.get('js-loc2',null);
+const si=saved?CITIES.findIndex(c=>c[0]===saved[0]):0;
+if(saved&&si<0){$('city').value='c';loc=saved;document.querySelector('#city option[value=c]').textContent=saved[0]}else{$('city').value=Math.max(si,0);loc=CITIES[Math.max(si,0)]}
+render();setInterval(tick,1000);
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
