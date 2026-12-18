@@ -522,10 +522,10 @@ $('saveImg').onclick=async()=>{
 // ---------- lokasi ----------
 $('city').innerHTML=CITIES.map((c,i)=>`<option value="${i}">${c[0]}</option>`).join('')+'<option value="c">Koordinat sendiri</option>';
 function setLoc(l,save){loc=l;const oc=document.querySelector('#city option[value=c]');if($('city').value==='c'&&oc)oc.textContent=l[0];if(save)ls.set('js-loc2',l);render()}
-$('city').onchange=e=>{if(e.target.value==='c'){document.querySelector('details').open=true;$('lat').focus();return}setLoc(CITIES[+e.target.value],true)};
+$('city').onchange=e=>{if(e.target.value==='c'){document.querySelector('details').open=true;$('lat').focus();return}auto=false;ls.set('js-auto',false);setLoc(CITIES[+e.target.value],true);msg('GPS otomatis dimatikan karena Anda memilih lokasi sendiri. Tekan "Pakai GPS" untuk menyalakannya lagi.')};
 $('cf').onsubmit=e=>{e.preventDefault();const la=parseFloat($('lat').value.replace(',','.')),ln=parseFloat($('lng').value.replace(',','.'));
  if(!(la>=-60&&la<=60&&ln>=-180&&ln<=180)){$('lat').setCustomValidity('Lintang -60 s/d 60, bujur -180 s/d 180');$('lat').reportValidity();return}$('lat').setCustomValidity('');
- $('city').value='c';setLoc([`Koordinat ${la.toFixed(4)}, ${ln.toFixed(4)}`,la,ln,+$('tz').value],true)};
+ auto=false;ls.set('js-auto',false);$('city').value='c';setLoc([`Koordinat ${la.toFixed(4)}, ${ln.toFixed(4)}`,la,ln,+$('tz').value],true);msg('GPS otomatis dimatikan karena Anda memakai koordinat sendiri.')};
 
 // ---------- tab ----------
 const tabs=[[$('t1'),$('p1')],[$('t2'),$('p2')],[$('t3'),$('p3')]];
@@ -548,22 +548,31 @@ async function placeName(la,ln){
 
 // ---------- GPS ----------
 const msg=t=>$('gmsg').textContent=t;
-$('gps').onclick=()=>{
- if(!navigator.geolocation)return msg('Browser ini tidak mendukung GPS.');
- msg('Mencari posisi GPS…');
+let auto=ls.get('js-auto',true),lastFix=0;
+const km=(a,b,c,d)=>{const x=(d-b)*R*Math.cos((a+c)/2*R),y=(c-a)*R;return Math.hypot(x,y)*6371};
+function useGPS(quiet){
+ if(!navigator.geolocation){if(!quiet)msg('Browser ini tidak mendukung GPS.');return}
+ msg(quiet?'Memperbarui posisi GPS…':'Mencari posisi GPS…');
  navigator.geolocation.getCurrentPosition(p=>{
+  lastFix=Date.now();
   const la=p.coords.latitude,ln=p.coords.longitude,tz=-new Date().getTimezoneOffset()/60;
-  $('city').value='c';$('lat').value=la.toFixed(5);$('lng').value=ln.toFixed(5);
   const acc=Math.round(p.coords.accuracy),coord=`${la.toFixed(4)}, ${ln.toFixed(4)}`;
-  setLoc([`GPS ${coord}`,la,ln,tz>=7&&tz<=9?tz:7],true);
+  const prev=ls.get('js-gpsname',null);
+  // pakai nama tersimpan kalau masih di sekitar posisi sebelumnya (< 500 m)
+  const known=prev&&km(prev[1],prev[2],la,ln)<0.5?prev[0]:'';
+  $('city').value='c';$('lat').value=la.toFixed(5);$('lng').value=ln.toFixed(5);
+  setLoc([known||`GPS ${coord}`,la,ln,tz>=7&&tz<=9?tz:7],true);
+  if(known){msg(`Posisi Anda: ${known} (akurasi ±${acc} m).`);return}
   msg(`Mencari nama daerah untuk ${coord}…`);
   placeName(la,ln).then(n=>{
    if(loc[1]!==la||loc[2]!==ln)return;
-   if(n){loc[0]=n;setLoc(loc,true);msg(`Posisi Anda: ${n} (${coord}, akurasi ±${acc} m).`)}
+   if(n){loc[0]=n;setLoc(loc,true);ls.set('js-gpsname',[n,la,ln]);msg(`Posisi Anda: ${n} (akurasi ±${acc} m).`)}
    else msg(`Posisi GPS dipakai (${coord}, akurasi ±${acc} m). Nama daerah tidak bisa dimuat.`);
   });
- },e=>msg(e.code===1?'Izin lokasi ditolak atau diblokir tampilan ini. Buka halaman di browser (Chrome) lalu izinkan lokasi.':'Posisi GPS belum didapat, coba lagi di tempat terbuka.'),{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
-};
+ },e=>msg(e.code===1?(quiet?'GPS tidak diizinkan, memakai lokasi tersimpan. Izinkan lokasi untuk Chrome agar posisi terbaca otomatis.':'Izin lokasi ditolak atau diblokir tampilan ini. Buka halaman di browser (Chrome) lalu izinkan lokasi.'):(quiet?'Posisi GPS belum didapat, memakai lokasi tersimpan.':'Posisi GPS belum didapat, coba lagi di tempat terbuka.')),{enableHighAccuracy:true,timeout:15000,maximumAge:120000});
+}
+$('gps').onclick=()=>{auto=true;ls.set('js-auto',true);useGPS(false)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auto&&Date.now()-lastFix>6e5)useGPS(true)});
 
 // ---------- kompas ----------
 let live=false,target=0,shown=0,wasOk=false;
@@ -571,7 +580,7 @@ function onOri(e){
  const h=e.webkitCompassHeading!=null?e.webkitCompassHeading:(e.absolute&&e.alpha!=null?360-e.alpha:null);
  if(h==null)return;
  target=(h+((screen.orientation&&screen.orientation.angle)||0))%360;
- if(!live){live=true;loop()}
+ if(!live){live=true;$('cmp').style.display='none';loop()}
 }
 function loop(){
  const d=((target-shown+540)%360)-180;shown+=RM?d:d*.15;
@@ -582,14 +591,20 @@ function loop(){
  if(ok&&!wasOk&&navigator.vibrate)navigator.vibrate(60);wasOk=ok;
  requestAnimationFrame(loop);
 }
-$('cmp').onclick=async()=>{
+let cOn=false;
+function listen(){if(cOn)return;cOn=true;addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri)}
+const firstTouch=()=>{removeEventListener('pointerdown',firstTouch,true);startCompass(true)};
+async function startCompass(gesture){
+ const rp=typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function';
  try{
-  if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}
-  addEventListener('deviceorientationabsolute',onOri);addEventListener('deviceorientation',onOri);
-  $('qtxt').textContent='Membaca sensor… pegang ponsel mendatar.';
-  setTimeout(()=>{if(!live)$('qtxt').textContent='Sensor kompas tidak terbaca di tampilan ini. Buka halaman di browser ponsel.'},3000);
+  // Android: sensor langsung terbaca. iPhone/iPad: perlu izin lewat sentuhan.
+  if(gesture&&rp&&!live){if(await DeviceOrientationEvent.requestPermission()!=='granted')throw 0}
+  listen();
+  if(gesture&&!live)$('qtxt').textContent='Membaca sensor… pegang ponsel mendatar.';
+  setTimeout(()=>{if(live)return;if(gesture)$('qtxt').textContent='Sensor kompas tidak terbaca di perangkat atau tampilan ini. Gunakan sudut di atas dengan kompas ponsel.';else if(rp)addEventListener('pointerdown',firstTouch,true)},1500);
  }catch(e){$('qtxt').textContent='Izin sensor kompas ditolak.'}
-};
+}
+$('cmp').onclick=()=>startCompass(true);
 
 // ---------- aplikasi offline ----------
 let dp=null;
@@ -602,6 +617,9 @@ const saved=ls.get('js-loc2',null);
 const si=saved?CITIES.findIndex(c=>c[0]===saved[0]):0;
 if(saved&&si<0){$('city').value='c';loc=saved;document.querySelector('#city option[value=c]').textContent=saved[0]}else{$('city').value=Math.max(si,0);loc=CITIES[Math.max(si,0)]}
 render();setInterval(tick,1000);
+// otomatis saat dibuka: posisi GPS dan kompas
+if(auto)useGPS(true);
+startCompass(false);
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>

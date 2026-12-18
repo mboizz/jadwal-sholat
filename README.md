@@ -7,8 +7,8 @@ Situs: https://jadwal-sholat-asct.netlify.app
 ## Fitur
 
 - Jadwal harian dan 30 hari dengan hitung mundur ke sholat berikutnya, busur langit beranimasi (matahari/bulan).
-- Lokasi dari GPS ponsel, lengkap dengan nama daerah (OpenStreetMap Nominatim, cadangan BigDataCloud), daftar kota, atau koordinat manual.
-- Kompas kiblat beranimasi; piringan berputar mengikuti sensor ponsel, getar saat menghadap kiblat (±3°).
+- Posisi GPS terbaca otomatis saat aplikasi dibuka (bisa dimatikan dengan memilih kota sendiri), lengkap dengan nama daerah (OpenStreetMap Nominatim, cadangan BigDataCloud), daftar kota, atau koordinat manual.
+- Kompas kiblat beranimasi yang langsung menyala saat dibuka (di iPhone setelah sentuhan pertama); piringan berputar mengikuti sensor ponsel, getar saat menghadap kiblat (±3°).
 - Mode Ramadan: hitung mundur imsak dan berbuka, koreksi awal puasa ±1 hari untuk hasil sidang isbat, mode pratinjau.
 - Tab Imsakiyah yang bisa disimpan/dibagikan sebagai gambar PNG.
 - Catatan ibadah harian (puasa, tarawih, tilawah) di localStorage.
