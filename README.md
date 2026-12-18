@@ -37,3 +37,11 @@ npx serve .
 ```
 
 GPS, kompas, dan service worker butuh HTTPS atau `localhost`.
+
+## Kontribusi
+
+Lihat [CONTRIBUTING.md](CONTRIBUTING.md), [Kode Etik](CODE_OF_CONDUCT.md), dan [Kebijakan keamanan](SECURITY.md).
+
+## Lisensi
+
+Berlisensi [MIT](LICENSE): bebas dipakai, diubah, dan dibagikan, termasuk untuk keperluan komersial, asalkan pemberitahuan hak cipta dan lisensi tetap disertakan.
